@@ -1,0 +1,12 @@
+{
+  "name": "complete-rack-elevation",
+  "version": "1.0.0",
+  "description": "GMI-DGX rack elevation diagram served as a static page",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
