@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GMI-DGX Phase 1 & 2 Rack Elevation (44+45 CNodes, 36+34 DNodes)</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+        }
+        h1 { text-align: center; margin-bottom: 10px; color: #00d4ff; }
+        .subtitle { text-align: center; margin-bottom: 20px; color: #888; font-size: 13px; }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+        .switches-row {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .switches-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .switches-section-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: #00d4ff;
+            padding: 8px;
+            background: #0f3460;
+            border-radius: 6px;
+            margin-bottom: 5px;
+        }
+        .switches-section-title.phase2 {
+            background: #4a2800;
+            color: #ff9800;
+        }
+        .switch-pair {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .switch-pair-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 3px;
+        }
+        .switch {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            padding: 8px;
+            width: 560px;
+        }
+        .switch.highlighted {
+            border-color: #00d4ff;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+        .switch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 8px;
+            background: #0f3460;
+            border-radius: 4px;
+            margin-bottom: 6px;
+        }
+        .switch-name { font-weight: bold; font-size: 12px; }
+        .switch-name.sw1, .switch-name.sw3 { color: #4caf50; }
+        .switch-name.sw2, .switch-name.sw4 { color: #42a5f5; }
+        .switch-name.sw5, .switch-name.sw7 { color: #ff9800; }
+        .switch-name.sw6, .switch-name.sw8 { color: #e91e63; }
+        .switch-info { font-size: 9px; color: #888; }
+        .switch-model { font-size: 9px; color: #666; }
+
+        .port-rows-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .port-row {
+            display: flex;
+            gap: 1px;
+            align-items: center;
+        }
+        .port-row-label {
+            font-size: 7px;
+            color: #555;
+            width: 35px;
+            text-align: right;
+            padding-right: 4px;
+        }
+        .port-row-ports {
+            display: flex;
+            gap: 1px;
+        }
+        .switch-port {
+            width: 15px;
+            height: 14px;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6px;
+            background: #1a1a2e;
+            color: #333;
+            cursor: default;
+            transition: all 0.15s;
+            position: relative;
+        }
+        .switch-port.used {
+            background: #2e7d32;
+            color: #a5d6a7;
+        }
+        .switch-port.used-dnode {
+            background: #e65100;
+            color: #ffcc80;
+        }
+        .switch-port.unused {
+            background: #1a1a2e;
+            color: #222;
+        }
+        .switch-port.highlighted {
+            background: #00d4ff !important;
+            color: #000 !important;
+            transform: scale(1.5);
+            z-index: 100;
+            box-shadow: 0 0 12px #00d4ff;
+            border-radius: 3px;
+        }
+        .switch-port:hover:not(.unused) {
+            transform: scale(1.3);
+            z-index: 50;
+        }
+        .switch-port .port-tooltip {
+            display: none;
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #000;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            white-space: nowrap;
+            z-index: 200;
+            border: 1px solid #00d4ff;
+        }
+        .switch-port:hover .port-tooltip { display: block; }
+
+        .racks-section {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+        }
+        .legend-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        .sw12-color { background: linear-gradient(135deg, #2e7d32, #4caf50); }
+        .sw34-color { background: linear-gradient(135deg, #1565c0, #42a5f5); }
+        .sw56-color { background: linear-gradient(135deg, #e65100, #ff9800); }
+        .sw78-color { background: linear-gradient(135deg, #880e4f, #e91e63); }
+
+        .racks-container { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 10px; }
+        .rack {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            padding: 6px;
+            width: 220px;
+            flex-shrink: 0;
+        }
+        .rack.phase2-only {
+            border-color: #ff9800;
+        }
+        .rack-header {
+            text-align: center;
+            font-weight: bold;
+            padding: 5px;
+            background: #0f3460;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+        .rack.phase2-only .rack-header {
+            background: #4a2800;
+        }
+
+        .u-row {
+            display: flex;
+            align-items: center;
+            margin: 1px 0;
+            height: 20px;
+        }
+        .u-label {
+            width: 24px;
+            font-size: 8px;
+            color: #444;
+            text-align: right;
+            padding-right: 3px;
+        }
+        .u-slot {
+            flex: 1;
+            height: 18px;
+            background: #2a2a3e;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+        }
+        .u-slot.mgmt { background: #37474f; color: #78909c; font-size: 7px; }
+        .u-slot.empty { background: #1e1e2e; border: 1px dashed #2a2a3e; }
+
+        .cnode-container, .dnode {
+            flex: 1;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            border-radius: 2px;
+            padding: 0 4px;
+            gap: 3px;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .cnode-container:hover, .dnode:hover { filter: brightness(1.2); }
+        .cnode-container.sw12 { background: linear-gradient(135deg, #2e7d32, #388e3c); color: white; }
+        .cnode-container.sw34 { background: linear-gradient(135deg, #1565c0, #1976d2); color: white; }
+        .cnode-container.sw56 { background: linear-gradient(135deg, #e65100, #f57c00); color: white; }
+        .cnode-container.sw78 { background: linear-gradient(135deg, #880e4f, #ad1457); color: white; }
+        .dnode.sw12 { background: linear-gradient(135deg, #ff6f00, #ffa726); color: white; }
+        .dnode.sw34 { background: linear-gradient(135deg, #7b1fa2, #9c27b0); color: white; }
+        .dnode.sw56 { background: linear-gradient(135deg, #00695c, #00897b); color: white; }
+        .dnode.sw78 { background: linear-gradient(135deg, #4527a0, #5e35b1); color: white; }
+
+        .node-name { font-weight: bold; font-size: 8px; min-width: 22px; }
+        .node-hostname { font-size: 6px; flex: 1; opacity: 0.8; }
+
+        .ports { display: flex; gap: 2px; }
+        .port {
+            width: 14px;
+            height: 11px;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .port:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 6px rgba(255,255,255,0.6);
+        }
+        .port.port-a { background: #1b5e20; border: 1px solid #4caf50; }
+        .port.port-b { background: #0d47a1; border: 1px solid #42a5f5; }
+
+        .dbox-container { flex: 1; height: 18px; display: flex; gap: 2px; }
+
+        .tooltip-overlay {
+            display: none;
+            position: fixed;
+            background: rgba(0,0,0,0.95);
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            z-index: 2000;
+            border: 1px solid #00d4ff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+        .tooltip-overlay.visible { display: block; }
+        .tooltip-title { font-weight: bold; color: #00d4ff; margin-bottom: 6px; font-size: 12px; }
+        .tooltip-row { display: flex; justify-content: space-between; gap: 20px; margin: 2px 0; }
+        .tooltip-label { color: #888; }
+        .tooltip-value { color: #4caf50; font-family: monospace; font-weight: bold; }
+
+        .note { text-align: center; margin: 8px 0; font-size: 10px; color: #555; }
+
+        .totals {
+            margin-top: 15px;
+            text-align: center;
+            padding: 10px;
+            background: #0f3460;
+            border-radius: 6px;
+            width: calc(5 * 220px + 4 * 8px);
+        }
+        .totals h3 { margin-bottom: 6px; color: #00d4ff; font-size: 12px; }
+        .totals-grid { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        .total-item { text-align: center; }
+        .total-item .number { font-size: 16px; font-weight: bold; color: #fff; }
+        .total-item .label { font-size: 8px; color: #888; }
+
+        .phase-breakdown {
+            display: flex;
+            gap: 30px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+        .phase-box {
+            padding: 8px 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .phase-box.phase1 { background: #1b5e20; }
+        .phase-box.phase2 { background: #4a2800; }
+        .phase-box h4 { font-size: 11px; margin-bottom: 5px; }
+        .phase-box .stats { font-size: 10px; color: #ccc; }
+    </style>
+</head>
+<body>
+    <h1>GMI-DGX Phase 1 & 2 Rack Elevation</h1>
+    <p class="subtitle">SN5610 (64 OSFP800 ports) • 4x200G Breakout • Phase 1: 44C + 36D | Phase 2: 45C + 34D</p>
+
+    <div class="main-container">
+        <!-- Switches Row -->
+        <div class="switches-row">
+            <!-- Phase 1 Switches -->
+            <div class="switches-section">
+                <div class="switches-section-title">PHASE 1 SWITCHES</div>
+                <div class="switch-pair">
+                    <div class="switch-pair-title">LEAF PAIR 1 — 22 CNodes + 18 DNodes</div>
+                    <div class="switch" id="switch1">
+                        <div class="switch-header">
+                            <span class="switch-name sw1">Switch 1 (Leaf-1A)</span>
+                            <span class="switch-info">Fabric A</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw1-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw1-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="switch" id="switch2">
+                        <div class="switch-header">
+                            <span class="switch-name sw2">Switch 2 (Leaf-1B)</span>
+                            <span class="switch-info">Fabric B</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw2-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw2-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="switch-pair">
+                    <div class="switch-pair-title">LEAF PAIR 2 — 22 CNodes + 18 DNodes</div>
+                    <div class="switch" id="switch3">
+                        <div class="switch-header">
+                            <span class="switch-name sw3">Switch 3 (Leaf-2A)</span>
+                            <span class="switch-info">Fabric A</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw3-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw3-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="switch" id="switch4">
+                        <div class="switch-header">
+                            <span class="switch-name sw4">Switch 4 (Leaf-2B)</span>
+                            <span class="switch-info">Fabric B</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw4-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw4-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phase 2 Switches -->
+            <div class="switches-section">
+                <div class="switches-section-title phase2">PHASE 2 SWITCHES</div>
+                <div class="switch-pair">
+                    <div class="switch-pair-title">LEAF PAIR 3 — 22 CNodes + 20 DNodes</div>
+                    <div class="switch" id="switch5">
+                        <div class="switch-header">
+                            <span class="switch-name sw5">Switch 5 (Leaf-3A)</span>
+                            <span class="switch-info">Fabric A</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw5-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw5-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="switch" id="switch6">
+                        <div class="switch-header">
+                            <span class="switch-name sw6">Switch 6 (Leaf-3B)</span>
+                            <span class="switch-info">Fabric B</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw6-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw6-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="switch-pair">
+                    <div class="switch-pair-title">LEAF PAIR 4 — 23 CNodes + 14 DNodes</div>
+                    <div class="switch" id="switch7">
+                        <div class="switch-header">
+                            <span class="switch-name sw7">Switch 7 (Leaf-4A)</span>
+                            <span class="switch-info">Fabric A</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw7-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw7-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="switch" id="switch8">
+                        <div class="switch-header">
+                            <span class="switch-name sw8">Switch 8 (Leaf-4B)</span>
+                            <span class="switch-info">Fabric B</span>
+                            <span class="switch-model">SN5610</span>
+                        </div>
+                        <div class="port-rows-container">
+                            <div class="port-row">
+                                <span class="port-row-label">Top:</span>
+                                <div class="port-row-ports" id="sw8-top"></div>
+                            </div>
+                            <div class="port-row">
+                                <span class="port-row-label">Bottom:</span>
+                                <div class="port-row-ports" id="sw8-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Racks Row -->
+        <div class="racks-section">
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box sw12-color"></div> P1: Sw1&2</div>
+                <div class="legend-item"><div class="legend-box sw34-color"></div> P1: Sw3&4</div>
+                <div class="legend-item"><div class="legend-box sw56-color"></div> P2: Sw5&6</div>
+                <div class="legend-item"><div class="legend-box sw78-color"></div> P2: Sw7&8</div>
+            </div>
+            <p class="note">Phase 1: C1-C44, D1-D36 | Phase 2: C45-C89, D37-D70 | Port B=Left, A=Right</p>
+
+            <div class="racks-container" id="racks-container"></div>
+
+            <div class="totals">
+                <h3>Combined Totals</h3>
+                <div class="totals-grid">
+                    <div class="total-item"><div class="number">89</div><div class="label">CNodes</div></div>
+                    <div class="total-item"><div class="number">35</div><div class="label">DBoxes</div></div>
+                    <div class="total-item"><div class="number">70</div><div class="label">DNodes</div></div>
+                    <div class="total-item"><div class="number">8</div><div class="label">Switches</div></div>
+                </div>
+                <div class="phase-breakdown">
+                    <div class="phase-box phase1">
+                        <h4>Phase 1</h4>
+                        <div class="stats">44 CNodes • 18 DBoxes • 36 DNodes</div>
+                    </div>
+                    <div class="phase-box phase2">
+                        <h4>Phase 2</h4>
+                        <div class="stats">45 CNodes • 17 DBoxes • 34 DNodes</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip-overlay" id="tooltip"></div>
+
+    <script>
+        // Phase 1: 44 CNodes (C1-C44), 18 DBoxes (D1-D36)
+        //   H03: 18 CNodes, 7 DBoxes -> Sw1&2
+        //   H04: 18 CNodes (4 to Sw1&2, 14 to Sw3&4), 7 DBoxes (2 to Sw1&2, 5 to Sw3&4)
+        //   H05: 8 CNodes, 4 DBoxes -> Sw3&4
+        //
+        // Phase 2: 45 CNodes (C45-C89), 17 DBoxes (D37-D70)
+        //   Sw5&6: 22 CNodes + 10 DBoxes (20 DNodes: D37-D56)
+        //   Sw7&8: 23 CNodes + 7 DBoxes (14 DNodes: D57-D70)
+        //
+        //   H05: 10 CNodes (C45-C54), 3 DBoxes (D37-D42) -> Sw5&6
+        //   H06: 18 CNodes (12 to Sw5&6, 6 to Sw7&8), 7 DBoxes (D43-D56) -> Sw5&6
+        //   H07: 17 CNodes, 7 DBoxes (D57-D70, RU13-RU20) -> Sw7&8
+
+        const racks = [
+            {
+                name: 'H03-Storage',
+                subsystem: 128,
+                phase1: { cnodes: 18, dboxes: 7, switchPair: 'sw12' },
+                phase2: { cnodes: 0, dboxes: 0 }
+            },
+            {
+                name: 'H04-Storage',
+                subsystem: 129,
+                phase1: { cnodes: 18, dboxes: 7, splitCnode: 4, splitDbox: 2 },
+                phase2: { cnodes: 0, dboxes: 0 }
+            },
+            {
+                name: 'H05-Storage',
+                subsystem: 130,
+                phase1: { cnodes: 8, dboxes: 4, switchPair: 'sw34' },
+                phase2: { cnodes: 10, dboxes: 3, switchPair: 'sw56' }
+            },
+            {
+                name: 'H06-Storage',
+                subsystem: 131,
+                phase1: { cnodes: 0, dboxes: 0 },
+                phase2: { cnodes: 18, dboxes: 7, splitCnode: 12, splitDbox: 7 },
+                phase2Only: true
+            },
+            {
+                name: 'H07-Storage',
+                subsystem: 132,
+                phase1: { cnodes: 0, dboxes: 0 },
+                phase2: { cnodes: 17, dboxes: 7, switchPair: 'sw78' },
+                phase2Only: true
+            },
+        ];
+
+        let globalCnodeCount = 0;
+        let globalDnodeCount = 0;
+
+        const switchPorts = {};
+        const portAssignments = {};
+        for (let i = 1; i <= 8; i++) {
+            switchPorts[`sw${i}`] = {};
+            portAssignments[`sw${i}`] = {};
+        }
+
+        // Counters for each switch pair
+        const counters = {
+            sw12: { cnodePort: 1, cnodeBreakout: 0, dnodePort: 13, dnodeBreakout: 0, lastCnodeRack: -1, lastDnodeRack: -1 },
+            sw34: { cnodePort: 1, cnodeBreakout: 0, dnodePort: 13, dnodeBreakout: 0, lastCnodeRack: -1, lastDnodeRack: -1 },
+            sw56: { cnodePort: 1, cnodeBreakout: 0, dnodePort: 13, dnodeBreakout: 0, lastCnodeRack: -1, lastDnodeRack: -1 },
+            sw78: { cnodePort: 1, cnodeBreakout: 0, dnodePort: 13, dnodeBreakout: 0, lastCnodeRack: -1, lastDnodeRack: -1 },
+        };
+
+        function createSwitchPorts() {
+            for (let swNum = 1; swNum <= 8; swNum++) {
+                const swKey = `sw${swNum}`;
+                const topRow = document.getElementById(`${swKey}-top`);
+                const bottomRow = document.getElementById(`${swKey}-bottom`);
+
+                for (let port = 1; port <= 64; port++) {
+                    const isTop = port % 2 === 1;
+                    const container = isTop ? topRow : bottomRow;
+
+                    const portEl = document.createElement('div');
+                    portEl.className = 'switch-port unused';
+                    portEl.textContent = port;
+                    portEl.dataset.port = port;
+
+                    container.appendChild(portEl);
+                    switchPorts[swKey][port] = portEl;
+                }
+            }
+        }
+
+        function updateSwitchPortDisplay(swKey, portNum, nodeType, nodes) {
+            const portEl = switchPorts[swKey][portNum];
+            if (!portEl) return;
+
+            portEl.className = nodeType === 'cnode' ? 'switch-port used' : 'switch-port used-dnode';
+
+            if (!portAssignments[swKey][portNum]) {
+                portAssignments[swKey][portNum] = [];
+            }
+            portAssignments[swKey][portNum].push(...nodes);
+
+            const existing = portEl.querySelector('.port-tooltip');
+            if (existing) existing.remove();
+
+            const tooltip = document.createElement('div');
+            tooltip.className = 'port-tooltip';
+            tooltip.innerHTML = `<strong>swp${portNum}</strong> → ${portAssignments[swKey][portNum].join(', ')}`;
+            portEl.appendChild(tooltip);
+        }
+
+        const tooltip = document.getElementById('tooltip');
+        let currentHighlight = null;
+
+        function getSwitchNum(switchPair, fabric) {
+            switch(switchPair) {
+                case 'sw12': return fabric === 'A' ? 1 : 2;
+                case 'sw34': return fabric === 'A' ? 3 : 4;
+                case 'sw56': return fabric === 'A' ? 5 : 6;
+                case 'sw78': return fabric === 'A' ? 7 : 8;
+            }
+        }
+
+        function showTooltip(e, data) {
+            tooltip.innerHTML = `
+                <div class="tooltip-title">${data.nodeType} ${data.nodeNum} - Port ${data.fabric} (Phase ${data.phase})</div>
+                <div class="tooltip-row"><span class="tooltip-label">Hostname:</span><span class="tooltip-value">${data.hostname}</span></div>
+                <div class="tooltip-row"><span class="tooltip-label">Switch:</span><span class="tooltip-value">Switch ${data.switchNum}</span></div>
+                <div class="tooltip-row"><span class="tooltip-label">Physical Port:</span><span class="tooltip-value">swp${data.physicalPort}</span></div>
+                <div class="tooltip-row"><span class="tooltip-label">Breakout:</span><span class="tooltip-value">${data.fullPort}</span></div>
+                <div class="tooltip-row"><span class="tooltip-label">IP:</span><span class="tooltip-value">${data.ip}</span></div>
+            `;
+            tooltip.style.left = (e.clientX + 15) + 'px';
+            tooltip.style.top = (e.clientY - 10) + 'px';
+            tooltip.classList.add('visible');
+
+            const switchEl = document.getElementById(`switch${data.switchNum}`);
+            switchEl.classList.add('highlighted');
+
+            const portEl = switchPorts[`sw${data.switchNum}`][data.physicalPort];
+            if (portEl) {
+                portEl.classList.add('highlighted');
+                currentHighlight = { switchEl, portEl };
+            }
+        }
+
+        function hideTooltip() {
+            tooltip.classList.remove('visible');
+            if (currentHighlight) {
+                currentHighlight.switchEl.classList.remove('highlighted');
+                currentHighlight.portEl.classList.remove('highlighted');
+                currentHighlight = null;
+            }
+        }
+
+        function createPortElement(fabric, switchPair, portInfo, ip, nodeType, nodeNum, hostname, phase) {
+            const portDiv = document.createElement('div');
+            portDiv.className = `port port-${fabric.toLowerCase()}`;
+            portDiv.textContent = fabric;
+
+            const switchNum = getSwitchNum(switchPair, fabric);
+
+            const data = {
+                nodeType, nodeNum, hostname, fabric, switchNum, phase,
+                physicalPort: portInfo.physical,
+                fullPort: portInfo.full,
+                ip
+            };
+
+            portDiv.addEventListener('mouseenter', (e) => showTooltip(e, data));
+            portDiv.addEventListener('mousemove', (e) => {
+                tooltip.style.left = (e.clientX + 15) + 'px';
+                tooltip.style.top = (e.clientY - 10) + 'px';
+            });
+            portDiv.addEventListener('mouseleave', hideTooltip);
+
+            return portDiv;
+        }
+
+        function getNextCnodePort(switchPair, rackIndex) {
+            const c = counters[switchPair];
+
+            // Bump to next physical port when switching racks
+            if (c.lastCnodeRack !== -1 && c.lastCnodeRack !== rackIndex) {
+                if (c.cnodeBreakout > 0) {
+                    c.cnodePort++;
+                    c.cnodeBreakout = 0;
+                }
+            }
+            c.lastCnodeRack = rackIndex;
+
+            const port = c.cnodePort;
+            const breakout = c.cnodeBreakout;
+
+            c.cnodeBreakout++;
+            if (c.cnodeBreakout >= 4) {
+                c.cnodeBreakout = 0;
+                c.cnodePort++;
+            }
+
+            return { physical: port, breakout: breakout, full: `swp${port}s${breakout}` };
+        }
+
+        function getNextDnodePort(switchPair, rackIndex) {
+            const c = counters[switchPair];
+
+            // Bump to next physical port when switching racks
+            if (c.lastDnodeRack !== -1 && c.lastDnodeRack !== rackIndex) {
+                if (c.dnodeBreakout > 0) {
+                    c.dnodePort++;
+                    c.dnodeBreakout = 0;
+                }
+            }
+            c.lastDnodeRack = rackIndex;
+
+            const port = c.dnodePort;
+            const breakout = c.dnodeBreakout;
+
+            c.dnodeBreakout++;
+            if (c.dnodeBreakout >= 4) {
+                c.dnodeBreakout = 0;
+                c.dnodePort++;
+            }
+
+            return { physical: port, breakout: breakout, full: `swp${port}s${breakout}` };
+        }
+
+        function createRack(rack, rackIndex) {
+            const rackDiv = document.createElement('div');
+            rackDiv.className = rack.phase2Only ? 'rack phase2-only' : 'rack';
+
+            const header = document.createElement('div');
+            header.className = 'rack-header';
+            header.textContent = rack.name;
+            rackDiv.appendChild(header);
+
+            const slots = [];
+            let localCnodeIdx = 0;
+            let localDboxIdx = 0;
+
+            // ========== DBoxes Section (RU13+) ==========
+            let currentU = 13;
+            let localDboxCount = 0;
+            const totalDboxes = rack.phase1.dboxes + rack.phase2.dboxes;
+
+            for (let i = 0; i < totalDboxes; i++) {
+                // Add spacer after every 4 DBoxes
+                if (localDboxCount > 0 && localDboxCount % 4 === 0) {
+                    slots.push({ u: currentU, type: 'empty' });
+                    currentU++;
+                }
+
+                const dnode1Idx = globalDnodeCount;
+                const dnode2Idx = globalDnodeCount + 1;
+                const localNodeNum1 = localDboxIdx * 2 + 1;
+                const localNodeNum2 = localDboxIdx * 2 + 2;
+
+                // Determine phase and switch pair
+                let phase, switchPair;
+                if (i < rack.phase1.dboxes) {
+                    phase = 1;
+                    if (rack.phase1.splitDbox !== undefined) {
+                        switchPair = i < rack.phase1.splitDbox ? 'sw12' : 'sw34';
+                    } else {
+                        switchPair = rack.phase1.switchPair;
+                    }
+                } else {
+                    phase = 2;
+                    const p2Idx = i - rack.phase1.dboxes;
+                    if (rack.phase2.splitDbox !== undefined) {
+                        switchPair = p2Idx < rack.phase2.splitDbox ? 'sw56' : 'sw78';
+                    } else {
+                        switchPair = rack.phase2.switchPair;
+                    }
+                }
+
+                const dnodePort1 = getNextDnodePort(switchPair, rackIndex);
+                const dnodePort2 = getNextDnodePort(switchPair, rackIndex);
+
+                const swKeyA = `sw${getSwitchNum(switchPair, 'A')}`;
+                const swKeyB = `sw${getSwitchNum(switchPair, 'B')}`;
+
+                updateSwitchPortDisplay(swKeyA, dnodePort1.physical, 'dnode', [`D${dnode1Idx + 1}`]);
+                updateSwitchPortDisplay(swKeyB, dnodePort1.physical, 'dnode', [`D${dnode1Idx + 1}`]);
+                updateSwitchPortDisplay(swKeyA, dnodePort2.physical, 'dnode', [`D${dnode2Idx + 1}`]);
+                updateSwitchPortDisplay(swKeyB, dnodePort2.physical, 'dnode', [`D${dnode2Idx + 1}`]);
+
+                slots.push({
+                    u: currentU, type: 'dbox', phase,
+                    dnode1: {
+                        num: dnode1Idx + 1,
+                        port: dnodePort1,
+                        switchPair, phase,
+                        hostname: `gmidgx-d-${rack.subsystem}-${localNodeNum1}`,
+                        ipA: `172.16.${rack.subsystem - 128}.${100 + localNodeNum1}`,
+                        ipB: `172.16.${64 + rack.subsystem - 128}.${100 + localNodeNum1}`
+                    },
+                    dnode2: {
+                        num: dnode2Idx + 1,
+                        port: dnodePort2,
+                        switchPair, phase,
+                        hostname: `gmidgx-d-${rack.subsystem}-${localNodeNum2}`,
+                        ipA: `172.16.${rack.subsystem - 128}.${100 + localNodeNum2}`,
+                        ipB: `172.16.${64 + rack.subsystem - 128}.${100 + localNodeNum2}`
+                    }
+                });
+                globalDnodeCount += 2;
+                localDboxCount++;
+                localDboxIdx++;
+                currentU++;
+            }
+
+            // Fill empty slots until CNode section starts
+            const cnodeStartU = 24;
+            while (currentU < cnodeStartU) {
+                slots.push({ u: currentU, type: 'empty' });
+                currentU++;
+            }
+
+            // ========== CNodes Section (RU24+) ==========
+            let localCnodeCount = 0;
+            const totalCnodes = rack.phase1.cnodes + rack.phase2.cnodes;
+
+            for (let i = 0; i < totalCnodes; i++) {
+                // Add spacer after every 4 CNodes
+                if (localCnodeCount > 0 && localCnodeCount % 4 === 0) {
+                    slots.push({ u: currentU, type: 'empty' });
+                    currentU++;
+                }
+
+                const cnodeIdx = globalCnodeCount;
+                const cnodeNum = cnodeIdx + 1;
+
+                // Determine phase and switch pair
+                let phase, switchPair;
+                if (i < rack.phase1.cnodes) {
+                    phase = 1;
+                    if (rack.phase1.splitCnode !== undefined) {
+                        switchPair = i < rack.phase1.splitCnode ? 'sw12' : 'sw34';
+                    } else {
+                        switchPair = rack.phase1.switchPair;
+                    }
+                } else {
+                    phase = 2;
+                    const p2Idx = i - rack.phase1.cnodes;
+                    if (rack.phase2.splitCnode !== undefined) {
+                        switchPair = p2Idx < rack.phase2.splitCnode ? 'sw56' : 'sw78';
+                    } else {
+                        switchPair = rack.phase2.switchPair;
+                    }
+                }
+
+                const cnodePort = getNextCnodePort(switchPair, rackIndex);
+
+                const swKeyA = `sw${getSwitchNum(switchPair, 'A')}`;
+                const swKeyB = `sw${getSwitchNum(switchPair, 'B')}`;
+                updateSwitchPortDisplay(swKeyA, cnodePort.physical, 'cnode', [`C${cnodeNum}`]);
+                updateSwitchPortDisplay(swKeyB, cnodePort.physical, 'cnode', [`C${cnodeNum}`]);
+
+                slots.push({
+                    u: currentU, type: 'cnode',
+                    switchPair, phase,
+                    num: cnodeNum,
+                    hostname: `gmidgx-c-${rack.subsystem}-${localCnodeIdx + 1}`,
+                    port: cnodePort,
+                    ipA: `172.16.${rack.subsystem - 128}.${localCnodeIdx + 1}`,
+                    ipB: `172.16.${64 + rack.subsystem - 128}.${localCnodeIdx + 1}`
+                });
+                globalCnodeCount++;
+                localCnodeCount++;
+                localCnodeIdx++;
+                currentU++;
+            }
+
+            // Fill remaining slots up to U47
+            while (currentU <= 47) {
+                slots.push({ u: currentU, type: 'empty' });
+                currentU++;
+            }
+            slots.push({ u: 48, type: 'mgmt', text: 'Mgmt Switch' });
+
+            // Render slots top to bottom (high U to low U)
+            slots.reverse();
+
+            slots.forEach(slot => {
+                const row = document.createElement('div');
+                row.className = 'u-row';
+
+                const label = document.createElement('div');
+                label.className = 'u-label';
+                label.textContent = `${slot.u}U`;
+                row.appendChild(label);
+
+                if (slot.type === 'dbox') {
+                    const container = document.createElement('div');
+                    container.className = 'dbox-container';
+
+                    // Left DNode (dnode2)
+                    const left = document.createElement('div');
+                    left.className = `dnode ${slot.dnode2.switchPair}`;
+                    const leftName = document.createElement('span');
+                    leftName.className = 'node-name';
+                    leftName.textContent = `D${slot.dnode2.num}`;
+                    left.appendChild(leftName);
+                    const leftPorts = document.createElement('div');
+                    leftPorts.className = 'ports';
+                    leftPorts.appendChild(createPortElement('B', slot.dnode2.switchPair, slot.dnode2.port, slot.dnode2.ipB, 'DNode', slot.dnode2.num, slot.dnode2.hostname, slot.dnode2.phase));
+                    leftPorts.appendChild(createPortElement('A', slot.dnode2.switchPair, slot.dnode2.port, slot.dnode2.ipA, 'DNode', slot.dnode2.num, slot.dnode2.hostname, slot.dnode2.phase));
+                    left.appendChild(leftPorts);
+                    container.appendChild(left);
+
+                    // Right DNode (dnode1)
+                    const right = document.createElement('div');
+                    right.className = `dnode ${slot.dnode1.switchPair}`;
+                    const rightName = document.createElement('span');
+                    rightName.className = 'node-name';
+                    rightName.textContent = `D${slot.dnode1.num}`;
+                    right.appendChild(rightName);
+                    const rightPorts = document.createElement('div');
+                    rightPorts.className = 'ports';
+                    rightPorts.appendChild(createPortElement('B', slot.dnode1.switchPair, slot.dnode1.port, slot.dnode1.ipB, 'DNode', slot.dnode1.num, slot.dnode1.hostname, slot.dnode1.phase));
+                    rightPorts.appendChild(createPortElement('A', slot.dnode1.switchPair, slot.dnode1.port, slot.dnode1.ipA, 'DNode', slot.dnode1.num, slot.dnode1.hostname, slot.dnode1.phase));
+                    right.appendChild(rightPorts);
+                    container.appendChild(right);
+
+                    row.appendChild(container);
+                } else if (slot.type === 'cnode') {
+                    const container = document.createElement('div');
+                    container.className = `cnode-container ${slot.switchPair}`;
+
+                    const name = document.createElement('span');
+                    name.className = 'node-name';
+                    name.textContent = `C${slot.num}`;
+                    container.appendChild(name);
+
+                    const hostname = document.createElement('span');
+                    hostname.className = 'node-hostname';
+                    hostname.textContent = slot.hostname;
+                    container.appendChild(hostname);
+
+                    const ports = document.createElement('div');
+                    ports.className = 'ports';
+                    ports.appendChild(createPortElement('B', slot.switchPair, slot.port, slot.ipB, 'CNode', slot.num, slot.hostname, slot.phase));
+                    ports.appendChild(createPortElement('A', slot.switchPair, slot.port, slot.ipA, 'CNode', slot.num, slot.hostname, slot.phase));
+                    container.appendChild(ports);
+
+                    row.appendChild(container);
+                } else {
+                    const slotDiv = document.createElement('div');
+                    slotDiv.className = `u-slot ${slot.type}`;
+                    if (slot.text) slotDiv.textContent = slot.text;
+                    row.appendChild(slotDiv);
+                }
+
+                rackDiv.appendChild(row);
+            });
+
+            return rackDiv;
+        }
+
+        // Initialize
+        createSwitchPorts();
+
+        const racksContainer = document.getElementById('racks-container');
+        racks.forEach((rack, index) => racksContainer.appendChild(createRack(rack, index)));
+    </script>
+</body>
+</html>
